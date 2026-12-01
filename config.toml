@@ -1,0 +1,51 @@
+# Configuration du socle de rendement.
+# Par défaut tout tourne en PAPIER : aucune clé API, aucun ordre réel.
+
+[general]
+mode = "paper"            # "paper" (simulation) ou "live" (ordres réels, voir [live])
+exchange = "binance"
+capital_usdt = 10000.0    # capital simulé de départ
+state_dir = "state"       # état du portefeuille papier, journal des trades, courbe de PnL
+
+[fees]
+# Grille Binance VIP0 sans remise BNB (hypothèse prudente : ordres au marché).
+spot_taker = 0.0010
+perp_taker = 0.0005
+future_taker = 0.0005     # futures trimestriels USDⓈ-M
+delivery_fee = 0.0002     # frais de livraison à l'échéance
+slippage = 0.0002         # glissement estimé par ordre
+
+[funding_carry]
+enabled = true
+allocation = 0.50         # part du capital total
+symbols = ["BTC", "ETH"]
+perp_leverage = 1.0       # 1.0 = moitié en spot, moitié en marge du short (très sûr)
+lookback_periods = 21     # moyenne des 21 derniers financements (7 jours)
+entry_apr = 0.03          # on entre si le financement moyen annualisé dépasse 3 %
+exit_apr = -0.03          # on sort s'il passe sous -3 % (changer souvent coûte plus que ça ne rapporte)
+margin_rebalance = 0.50   # on recale le hedge quand la perte du short atteint 50 % de sa marge
+
+[basis]
+enabled = true
+allocation = 0.25
+symbols = ["BTC", "ETH"]
+leverage = 1.0
+min_apr = 0.08            # écart annualisé minimum, net de frais
+min_days_to_expiry = 14
+
+[rebalance]
+enabled = true
+allocation = 0.25
+band = 0.05               # rééquilibrage quand un poids s'écarte de plus de 5 points
+[rebalance.targets]
+BTC = 0.5
+USDT = 0.5
+
+[live]
+# Le mode réel exige les TROIS conditions suivantes, sinon le programme refuse :
+#   1. general.mode = "live"
+#   2. live.enabled = true
+#   3. variable d'environnement SOCLE_LIVE_CONFIRM="JE_COMPRENDS_LES_RISQUES"
+# + les clés BINANCE_API_KEY / BINANCE_API_SECRET dans l'environnement (jamais dans ce fichier).
+enabled = false
+max_order_usdt = 200.0    # plafond par ordre en mode réel
